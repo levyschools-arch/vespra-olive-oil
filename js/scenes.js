@@ -61,10 +61,22 @@ function splitWords() {
   });
 }
 
-// Titles sharpen out of a blur, then the paragraph fills in.
-function copyIn(tl, scope, t) {
-  tl.fromTo(`${scope} .eyebrow`, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.2 }, t)
-    .fromTo(`${scope} h2`, { opacity: 0, y: 40, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.4, ease: 'power3.out' }, t + 0.05)
+// Each chapter's title enters its own way, then the paragraph fills in.
+const TITLE_IN = {
+  // rises out of a line, like a page being uncovered
+  rise: [{ clipPath: 'inset(-10% -5% 100% -5%)', y: 50 }, { clipPath: 'inset(-10% -5% -25% -5%)', y: 0 }],
+  // slides in from the dark at the left, the way the picker moves along the row
+  slide: [{ opacity: 0, x: -80 }, { opacity: 1, x: 0 }],
+  // letters close up from wide spacing, as the olive is opened
+  track: [{ opacity: 0, letterSpacing: '0.3em' }, { opacity: 1, letterSpacing: '0em' }],
+  // sharpens out of a blur, as if seen through the oil
+  blur: [{ opacity: 0, y: 40, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)' }],
+  // settles from slightly too large
+  settle: [{ opacity: 0, scale: 1.12, transformOrigin: '0% 50%' }, { opacity: 1, scale: 1 }],
+};
+function copyIn(tl, scope, t, style = 'rise') {
+  const [from, to] = TITLE_IN[style];
+  tl.fromTo(`${scope} h2`, from, { ...to, duration: 0.4, ease: 'power3.out' }, t + 0.05)
     // long paragraphs fill faster per word, so every paragraph is complete with time left to read it
     .fromTo(`${scope} .word`, { opacity: 0 }, { opacity: 1, duration: 0.1, stagger: Math.min(0.03, 0.45 / document.querySelectorAll(`${scope} .word`).length), ease: 'none' }, t + 0.3);
 }
@@ -139,14 +151,14 @@ function hero(tl) {
     .fromTo('.travel-line', { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.45, ease: 'power1.inOut' }, t + 0.55)
     .fromTo('.travel-whole', { opacity: 0 }, { opacity: 1, duration: 0.4 }, t + 1.0)
     .to('.travel-line', { opacity: 0, duration: 0.2 }, t + 1.3);
-  copyIn(tl, '.hero-copy', t + 0.35);
+  copyIn(tl, '.hero-copy', t + 0.35, 'rise');
   copyOut(tl, '.hero-copy', 3.95);
 }
 
 function harvest(tl) {
   const t = 4.0;
   tl.set('#harvest', { opacity: 1 }, t);
-  copyIn(tl, '.harvest-copy', t + 0.05);
+  copyIn(tl, '.harvest-copy', t + 0.05, 'slide');
   // The olive twists on its stem, the twig snaps back and the fruit drops free.
   tl.to('.travel-whole', {
     keyframes: [{ rotation: -12 }, { rotation: 9 }, { rotation: -8 }, { rotation: 5 }],
@@ -174,7 +186,7 @@ function press(tl) {
     .fromTo('.travel-cut', { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.45 }, t + 0.7)
     .fromTo('.travel-labels path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, stagger: 0.15, ease: 'power1.inOut' }, t + 1.05)
     .fromTo(labels, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.2, stagger: 0.15 }, t + 1.2);
-  copyIn(tl, '.press-copy', t + 0.25);
+  copyIn(tl, '.press-copy', t + 0.25, 'track');
   // Cards stack up: each stays in place and the next pops in below it, lighting
   // up its own label. The flesh glows where the oil sits.
   cards.forEach((card, i) => {
@@ -198,7 +210,8 @@ function drawOil() {
 function pour(tl) {
   const t = 9.35;
   copyOut(tl, '.press-copy', t);
-  tl.to('.travel-labels', { opacity: 0, duration: 0.2 }, t)
+  tl.to('.press-card', { opacity: 0, x: 40, duration: 0.2, stagger: 0.04, ease: 'power2.in' }, t)
+    .to('.travel-labels', { opacity: 0, duration: 0.2 }, t)
     .to('#press', { opacity: 0, duration: 0.3, ease: 'none' }, t + 0.3)
     // The opened olive rises to the top of the screen above an open bottle.
     .to('.travel-olive', { ...at(0.5, 0.12, 0.45), duration: 0.5 }, t + 0.05)
@@ -224,7 +237,7 @@ function oil(tl) {
   const t = 12.15;
   tl.fromTo('#oil', { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power1.inOut' }, t - 0.35)
     .fromTo('.oil-backdrop', { scale: 1.3 }, { scale: 1, duration: 1.6, ease: 'power1.out' }, t - 0.35);
-  copyIn(tl, '.oil-copy', t + 0.35);
+  copyIn(tl, '.oil-copy', t + 0.35, 'blur');
   tl.fromTo('.tasting-notes figure', { opacity: 0, y: 80, skewY: 4, scale: 0.9 },
     { opacity: 1, y: 0, skewY: 0, scale: 1, duration: 0.4, stagger: 0.2, ease: 'back.out(1.3)' }, t + 0.75);
 }
@@ -238,7 +251,7 @@ function collection(tl) {
     .to('#oil', { opacity: 0, duration: 0.3, ease: 'none' }, t)
     // A gold glow rises from the bottom of the screen.
     .fromTo('.collection-glow', { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.7, ease: 'power2.out' }, t + 0.1);
-  copyIn(tl, '.collection-heading', t + 0.3);
+  copyIn(tl, '.collection-heading', t + 0.3, 'settle');
   // Each bottle swings in tilted from the right, stands upright, then tilts away left.
   images.forEach((image, i) => {
     const enter = t + 0.6 + i;
@@ -254,7 +267,8 @@ function collection(tl) {
 function finale() {
   // The three-bottle close is the last screen: it stays put and the footer slides up over it.
   ScrollTrigger.create({
-    trigger: '#finale', start: 'top top', end: () => `+=${document.getElementById('site-footer').offsetHeight}`,
+    trigger: '#finale', start: 'top top',
+    end: () => { const f = document.getElementById('site-footer'); return `+=${f.offsetHeight + parseFloat(getComputedStyle(f).marginTop)}`; },
     pin: true, pinSpacing: false,
   });
   // The closing page is wiped open from the top as it scrolls in.
@@ -275,7 +289,9 @@ function finale() {
 function setupNavigation(tl, story) {
   const links = [...document.querySelectorAll('.chapter-rail a')];
   const finale = document.getElementById('finale');
+  const rail = document.querySelector('.chapter-rail');
   const setActive = id => {
+    rail.classList.toggle('is-hidden', id === 'finale');
     links.forEach(link => {
       const active = link.hash === `#${id}`;
       link.classList.toggle('active', active);

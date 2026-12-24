@@ -1,4 +1,4 @@
-import { initScenes } from './scenes.js?v=11';
+import { initScenes } from './scenes.js?v=12';
 
 const root = document.documentElement;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,7 +13,10 @@ function runOpeningLoad() {
   const waits = [document.fonts.ready, ...images.map(img => img.decode())];
   let finished = 0;
   waits.forEach(wait => wait.catch(() => {}).then(() => { finished += 1; }));
-  const minimum = reduceMotion ? 0 : 6500;
+  // The first wheel, key or touch skips the wait: returning visitors are not held up.
+  let minimum = reduceMotion ? 0 : 3000;
+  const skip = () => { minimum = 0; title?.progress(1); };
+  ['wheel', 'keydown', 'touchstart', 'pointerdown'].forEach(type => addEventListener(type, skip, { once: true, passive: true }));
   const started = performance.now();
   root.classList.add('is-loading');
   root.style.setProperty('--load', 0);
@@ -42,14 +45,15 @@ const unlock = () => {
 
 // While it loads, the gold oval draws itself and the letters of VESPRA draw
 // as outlines, then fill.
+let title;
 function formTitle() {
-  gsap.timeline({ defaults: { ease: 'power2.out' } })
-    // paced to the 6.5 s loading bar: the tagline arrives as the bar reaches 100 percent
-    .fromTo('.intro-copy .eyebrow', { opacity: 0, y: 14, filter: 'blur(6px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.2 }, 0.4)
-    .fromTo('.wordmark-oval', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 2.8, ease: 'power2.inOut' }, 0.6)
-    .fromTo('.wordmark-svg text', { strokeDashoffset: 1500, fillOpacity: 0 }, { strokeDashoffset: 0, duration: 3.2, ease: 'power1.inOut' }, 1.4)
-    .to('.wordmark-svg text', { fillOpacity: 1, duration: 1.6 }, 3.8)
-    .fromTo('.intro-copy .tagline', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 1.2 }, 5.2);
+  title = gsap.timeline({ defaults: { ease: 'power2.out' } })
+    // paced to the 3 s loading bar: the tagline arrives as the bar reaches 100 percent
+    .fromTo('.intro-copy .eyebrow', { opacity: 0, y: 14, filter: 'blur(6px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7 }, 0.15)
+    .fromTo('.wordmark-oval', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.5, ease: 'power2.inOut' }, 0.25)
+    .fromTo('.wordmark-svg text', { strokeDashoffset: 1500, fillOpacity: 0 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power1.inOut' }, 0.6)
+    .to('.wordmark-svg text', { fillOpacity: 1, duration: 0.8 }, 1.8)
+    .fromTo('.intro-copy .tagline', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.7 }, 2.3);
 }
 
 function boot() {
